@@ -72,24 +72,58 @@ def extract_folder_data_from_html(session, public_url):
 
 
 def parse_week_range(filename, today):
-    
     """
-    Всеядный парсер дат из названия файла.
-    Понимает: '09-15.11.2026', '09.11 - 15.11', 'с 09.11 по 15.11', '9-15 ноября' и т.д.
+    Всеядный парсер дат из названия файла (понимает недели, диапазоны и целые месяцы).
     """
-
-        # 4. Если файл назван просто по месяцу (например, 'Расписание декабрь 2026.xlsx')
     import calendar
+    low = filename.lower()
+    months_map = {
+        "янв": 1, "фев": 2, "мар": 3, "апр": 4, "мая": 5, "май": 5, "июн": 6,
+        "июл": 7, "авг": 8, "сен": 9, "окт": 10, "ноя": 11, "дек": 12
+    }
+
+    # 1. Две полные числовые даты: '07.12 - 13.12' или '07.12-31.12.2026'
+    full_m = re.search(
+        r"(\d{1,2})\s*\.\s*(\d{1,2})(?:\s*\.\s*(\d{2,4}))?\s*(?:[-–—]+|по)\s*(\d{1,2})\s*\.\s*(\d{1,2})(?:\s*\.\s*(\d{2,4}))?",
+        low
+    )
+    if full_m:
+        d1, m1, y1 = int(full_m.group(1)), int(full_m.group(2)), full_m.group(3)
+        d2, m2, y2 = int(full_m.group(4)), int(full_m.group(5)), full_m.group(6)
+        year2 = int(y2) if y2 else (int(y1) if y1 else today.year)
+        if year2 < 100: year2 += 2000
+        year1 = int(y1) if y1 else year2
+        if year1 < 100: year1 += 2000
+        if not y1 and m1 == 12 and m2 == 1: year1 = year2 - 1
+        try:
+            s_d, e_d = datetime.date(year1, m1, d1), datetime.date(year2, m2, d2)
+            return s_d, e_d, f"{s_d.strftime('%d.%m')} — {e_d.strftime('%d.%m')}"
+        except ValueError:
+            pass
+
+    # 2. Сокращенный диапазон: '07-13.12.2026' или '07-31.12.2026'
+    short_m = re.search(r"(?<![.\d])(\d{1,2})\s*(?:[-–—]+|по)\s*(\d{1,2})\s*\.\s*(\d{1,2})(?:\s*\.\s*(\d{2,4}))?", low)
+    if short_m:
+        d1, d2, month, y_str = int(short_m.group(1)), int(short_m.group(2)), int(short_m.group(3)), short_m.group(4)
+        year = int(y_str) if y_str else today.year
+        if year < 100: year += 2000
+        try:
+            s_d, e_d = datetime.date(year, month, d1), datetime.date(year, month, d2)
+            return s_d, e_d, f"{s_d.strftime('%d.%m')} — {e_d.strftime('%d.%m')}"
+        except ValueError:
+            pass
+
+    # 3. Если файл назван просто по месяцу ('Расписание декабрь 2026.xlsx')
     for m_prefix, m_num in months_map.items():
         if m_prefix in low:
             y_match = re.search(r"20\d{2}", low)
             year = int(y_match.group(0)) if y_match else today.year
             last_day = calendar.monthrange(year, m_num)[1]
-            s_d = datetime.date(year, m_num, 1)
-            e_d = datetime.date(year, m_num, last_day)
+            s_d, e_d = datetime.date(year, m_num, 1), datetime.date(year, m_num, last_day)
             return s_d, e_d, f"{s_d.strftime('%d.%m')} — {e_d.strftime('%d.%m')}"
 
     return None
+
 
     low = filename.lower()
     months_map = {
