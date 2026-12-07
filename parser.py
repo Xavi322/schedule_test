@@ -359,28 +359,97 @@ def parse_single_group(sheet, group_col, group_name, all_links):
 
 
 
-def parse_workbook_all_groups(excel_path, all_links):
-    wb = openpyxl.load_workbook(excel_path, data_only=True)
-    sheet = wb.active
+def parse_sheet_all_groups(sheet, all_links):
+    """Собирает все группы с одного конкретного листа Excel."""
     groups_dict = {}
-    skip_words = ("день", "пара", "время", "ауд", "каб", "место", "недел", "дата")
+    skip_w = ("день", "пара", "время", "ауд", "каб", "место", "недел", "дата", "препод", "фио", "кванториум")
     col = 4
     while col <= sheet.max_column:
         title = get_val(sheet, 1, col).replace("\n", " ").strip()
-        if title and not any(w in title.lower() for w in skip_words):
-            groups_dict[title] = parse_single_group(sheet, col, title, all_links)
+        if title and not any(word in title.lower() for word in skip_w):
+            if title not in groups_dict:
+                groups_dict[title] = parse_single_group(sheet, col, title, all_links)
             col += 2
         else:
             col += 1
     return groups_dict
 
+def extract_sheet_dates(sheet_name, today):
+    """Ищет даты недели в названии листа Excel (например '07.12-13.12' или '7-13.12')."""
+    low = sheet_name.lower()
+    # 1. Формат с двумя месяцами: 07.12 - 13.12
+    full_m = re.search(r"(\d{1,2})\s*\.\s*(\d{1,2})(?:\s*\.\s*(\d{2,4}))?\s*(?:[-–—]+|по)\s*(\d{1,2})\s*\.\s*(\d{1,2})(?:\s*\.\s*(\d{2,4}))?", low)
+    if full_m:
+        d1, m1, y1 = int(full_m.group(1)), int(full_m.group(2)), full_m.group(3)
+        d2, m2, y2 = int(full_m.group(4)), int(full_m.group(5)), full_m.group(6)
+        year2 = int(y2) if y2 else (int(y1) if y1 else today.year)
+        if year2 < 100: year2 += 2000
+        year1 = int(y1) if y1 else year2
+        if year1 < 100: year1 += 2000
+        if not y1 and m1 == 12 and m2 == 1: year1 = year2 - 1
+        try:
+            s_d, e_d = datetime.date(year1, m1, d1), datetime.date(year2, m2, d2)
+            return s_d, e_d, f"{s_d.strftime('%d.%m')} — {e_d.strftime('%d.%m')}"
+        except ValueError:
+            pass
 
+    # 2. Сокращенный формат: 07-13.12
+    short_m = re.search(r"(?<![.\d])(\d{1,2})\s*(?:[-–—]+|по)\s*(\d{1,2})\s*\.\s*(\d{1,2})(?:\s*\.\s*(\d{2,4}))?", low)
+    if short_m:
+        d1, d2, month, y_str = int(short_m.group(1)), int(short_m.group(2)), int(short_m.group(3)), short_m.group(4)
+        year = int(y_str) if y_str else today.year
+        if year < 100: year += 2000
+        try:
+            s_d, e_d = datetime.date(year, month, d1), datetime.date(year, month, d2)
+            return s_d, e_d, f"{s_d.strftime('%d.%m')} — {e_d.strftime('%d.%m')}"
+        except ValueError:
+            pass
+    return None
+def extract_weeks_from_workbook(f_path, fallback_label, mode_links, today):
+    """Открывает Excel и превращает каждый непустой лист в отдельную неделю."""
+    tz_msk = datetime.timezone(datetime.timedelta(hours=3))
+    monday = today - datetime.timedelta(days=today.weekday())
+    wb = openpyxl.load_workbook(f_path, data_only=True)
+    
+    extracted = []
+    for idx, s_name in enumerate(wb.sheetnames):
+        sheet = wb[s_name]
+        groups_dict = parse_sheet_all_groups(sheet, mode_links)
+        if not groups_dict:
+            continue  # Пропускаем пустые технические листы (например, пустой 'Лист2')
+
+        date_info = extract_sheet_dates(s_name, today)
+        if date_info:
+            s_d, e_d, clean_lbl = date_info
+            # Пропускаем недели, которые уже закончились до этого понедельника
+            if e_d < monday and len(wb.sheetnames) > 1:
+                continue
+            is_curr = (s_d <= today <= e_d) or (s_d == monday)
+            label = f"📅 {clean_lbl} (Текущая)" if is_curr else f"📅 {clean_lbl}"
+            sort_key = s_d
+        else:
+            # Если вкладка названа просто 'Лист1' или '1 неделя' без дат
+            is_curr = (idx == 0)
+            label = f"📅 {s_name}" if len(wb.sheetnames) > 1 else fallback_label
+            sort_key = today + datetime.timedelta(days=idx)
+
+        extracted.append({
+            "sort_key": sort_key,
+            "label": label,
+            "is_current": is_curr,
+            "groups": groups_dict
+        })
+
+    extracted.sort(key=lambda x: x["sort_key"])
+    return extracted
 def generate_week_calendar(filename="schedule.xlsx", links_file="links.xlsx", output_html="index.html"):
     template_path = os.path.join(BASE_DIR, "template.html")
     output_path = os.path.join(BASE_DIR, output_html)
     meta_path = os.path.join(BASE_DIR, "weeks_meta.json")
 
     ensure_template(template_path)
+    tz_msk = datetime.timezone(datetime.timedelta(hours=3))
+    today = datetime.datetime.now(tz_msk).date()
     app_data = {}
 
     if os.path.exists(meta_path):
@@ -390,7 +459,7 @@ def generate_week_calendar(filename="schedule.xlsx", links_file="links.xlsx", ou
         if isinstance(raw_meta, dict):
             for mode_key, mode_info in raw_meta.items():
                 l_path = os.path.join(BASE_DIR, mode_info.get("links_file", links_file))
-                if not os.path.exists(l_path): 
+                if not os.path.exists(l_path):
                     l_path = os.path.join(BASE_DIR, links_file)
                 mode_links = load_all_online_links(l_path)
 
@@ -398,50 +467,20 @@ def generate_week_calendar(filename="schedule.xlsx", links_file="links.xlsx", ou
                 for w in mode_info.get("weeks", []):
                     f_path = os.path.join(BASE_DIR, w["file"])
                     if os.path.exists(f_path):
-                        wb = openpyxl.load_workbook(f_path, data_only=True)
-                        sheet = wb.active
-                        groups_dict = {}
-                        
-                        # Строгий фильтр мусора: исключаем технические заголовки аудиторий
-                        skip_w = ("день", "пара", "время", "ауд", "каб", "место", "недел", "дата", "препод", "фио")
-                        
-                        # Проверяем абсолютно каждый столбец по очереди
-                        for col in range(4, sheet.max_column + 1):
-                            title = get_val(sheet, 1, col).replace("\n", " ").strip()
-                            
-                            # Если в ячейке реально имя группы, а не заголовок аудитории
-                            if title and not any(word in title.lower() for word in skip_w):
-                                # Проверяем, что это не дубликат (на случай объединенных ячеек в шапке)
-                                if title not in groups_dict:
-                                    groups_dict[title] = parse_single_group(sheet, col, title, mode_links)
-                        
-                        if groups_dict:
-                            weeks_list.append({
-                                "label": w["label"], 
-                                "is_current": w.get("is_current", False), 
-                                "groups": groups_dict
-                            })
+                        weeks_list.extend(extract_weeks_from_workbook(f_path, w["label"], mode_links, today))
+
                 if weeks_list:
+                    # Страховка: если ни одна неделя не помечена как текущая, выбираем первую
+                    if not any(x["is_current"] for x in weeks_list):
+                        weeks_list[0]["is_current"] = True
                     app_data[mode_key] = {"title": mode_info.get("title", mode_key), "weeks": weeks_list}
-    # Запасной вариант для локального запуска без мета-файла
+
     if not app_data:
         sched_path = os.path.join(BASE_DIR, filename)
         l_path = os.path.join(BASE_DIR, links_file)
         if os.path.exists(sched_path):
-            mode_links = load_all_online_links(l_path)
-            wb = openpyxl.load_workbook(sched_path, data_only=True)
-            sheet = wb.active
-            groups_dict = {}
-            for col in range(4, sheet.max_column + 1):
-                title = get_val(sheet, 1, col).replace("\n", " ").strip()
-                if title and not any(w in title.lower() for w in ("день", "пара", "время", "ауд", "каб", "препод")):
-                    if title not in groups_dict:
-                        groups_dict[title] = parse_single_group(sheet, col, title, mode_links)
-            
-            app_data["main"] = {
-                "title": "Очное",
-                "weeks": [{"label": "Текущая неделя", "is_current": True, "groups": groups_dict}]
-            }
+            weeks_list = extract_weeks_from_workbook(sched_path, "📅 Текущая неделя", load_all_online_links(l_path), today)
+            app_data["main"] = {"title": "🎓 Очное", "weeks": weeks_list}
 
     with open(template_path, "r", encoding="utf-8") as tf:
         html_content = tf.read()
