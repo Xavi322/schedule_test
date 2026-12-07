@@ -434,11 +434,12 @@ def extract_weeks_from_workbook(f_path, fallback_label, mode_links, today):
             sort_key = today + datetime.timedelta(days=idx)
 
         extracted.append({
-            "sort_key": sort_key,
+            "sort_key": sort_key.isoformat(),
             "label": label,
             "is_current": is_curr,
             "groups": groups_dict
         })
+
 
     extracted.sort(key=lambda x: x["sort_key"])
     return extracted
