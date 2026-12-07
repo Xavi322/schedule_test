@@ -72,10 +72,25 @@ def extract_folder_data_from_html(session, public_url):
 
 
 def parse_week_range(filename, today):
+    
     """
     Всеядный парсер дат из названия файла.
     Понимает: '09-15.11.2026', '09.11 - 15.11', 'с 09.11 по 15.11', '9-15 ноября' и т.д.
     """
+
+        # 4. Если файл назван просто по месяцу (например, 'Расписание декабрь 2026.xlsx')
+    import calendar
+    for m_prefix, m_num in months_map.items():
+        if m_prefix in low:
+            y_match = re.search(r"20\d{2}", low)
+            year = int(y_match.group(0)) if y_match else today.year
+            last_day = calendar.monthrange(year, m_num)[1]
+            s_d = datetime.date(year, m_num, 1)
+            e_d = datetime.date(year, m_num, last_day)
+            return s_d, e_d, f"{s_d.strftime('%d.%m')} — {e_d.strftime('%d.%m')}"
+
+    return None
+
     low = filename.lower()
     months_map = {
         "янв": 1, "фев": 2, "мар": 3, "апр": 4, "мая": 5, "май": 5, "июн": 6,
@@ -198,7 +213,6 @@ def sync_single_folder(session, folder_url, prefix, today, monday):
 
     dated_weeks.sort(key=lambda w: w["start"])
     final_weeks = dated_weeks + undated_weeks
-
     # Если ни одна неделя не помечена как текущая, делаем текущей самую первую
     if final_weeks and not any(w["is_current"] for w in final_weeks):
         first_w = next(iter(final_weeks))
