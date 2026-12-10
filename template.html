@@ -213,17 +213,35 @@ header h1{font-size:1.2rem;font-weight:700}
         }
         initApp();setTimeout(initApp,200);
 
-        var tourSteps=[
+                var tourSteps=[
             {id:"modeSelect",text:"Здесь переключается форма обучения: Очное или ИУП."},
             {id:"weekSelect",text:"Тут можно выбрать нужную неделю расписания, если загружено несколько."},
             {id:"groupSelect",text:"Выберите вашу учебную группу из списка."},
             {id:"saveGroupBtn",text:"Нажмите «Запомнить», чтобы при следующем входе сразу открывалась ваша группа!"}
         ];
         var curTourIdx=0,activeSteps=[];
+
+        function isTourDone(){
+            try{
+                if(localStorage.getItem("tour_done_v1")==="1")return true;
+                if(document.cookie.indexOf("tour_done_v1=1")!==-1)return true;
+                if(getSavedState())return true;
+            }catch(e){}
+            return false;
+        }
+
+        function markTourDone(){
+            try{
+                localStorage.setItem("tour_done_v1","1");
+                document.cookie="tour_done_v1=1; path=/; max-age=31536000; SameSite=Lax";
+            }catch(e){}
+        }
+
         function startTour(force){
-            if(!force&&localStorage.getItem("tour_done_v1"))return;
+            if(!force&&isTourDone())return;
             activeSteps=tourSteps.filter(function(s){var el=document.getElementById(s.id);return el&&el.style.display!=="none";});
             if(!activeSteps.length)return;
+            markTourDone();
             curTourIdx=0;document.getElementById("tourOverlay").style.display="block";showTourStep();
         }
         function showTourStep(){
@@ -241,7 +259,7 @@ header h1{font-size:1.2rem;font-weight:700}
         function endTour(){
             document.querySelectorAll(".tour-highlight").forEach(function(e){e.classList.remove("tour-highlight");});
             document.getElementById("tourOverlay").style.display="none";document.getElementById("tourCard").style.display="none";
-            try{localStorage.setItem("tour_done_v1","1");}catch(e){}
+            markTourDone();
         }
         setTimeout(function(){startTour(false);},700);
         if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}
