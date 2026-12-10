@@ -26,6 +26,9 @@ header h1{font-size:1.2rem;font-weight:700}
 .week-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:start}
 .day-column{background:var(--card);border-radius:12px;border:1px solid var(--brd);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .day-header{background:#1e293b;color:#fff;padding:10px 12px;font-weight:600;font-size:.95rem;text-align:center}
+.day-column.is-today{border:2px solid var(--grn);box-shadow:0 4px 12px rgba(16,185,129,.15)}
+.day-column.is-today .day-header{background:var(--grn)}
+.today-badge{display:inline-block;background:#fff;color:var(--grn);font-size:.7rem;font-weight:800;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:middle}
 .day-slots{padding:8px;display:flex;flex-direction:column;gap:8px}
 .slot-card{border-radius:8px;padding:10px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between}
 .active-slot{background:var(--pri-l);border:1px solid #bfdbfe;border-left:4px solid var(--pri)}
@@ -140,15 +143,38 @@ header h1{font-size:1.2rem;font-weight:700}
             try{localStorage.setItem(STORAGE_KEY,val);window.name=val;}catch(e){}
             updateSaveBtn();
         }
+               function checkIsToday(dayHeaderStr){
+            var now=new Date();
+            var dd=String(now.getDate()).padStart(2,"0");
+            var mm=String(now.getMonth()+1).padStart(2,"0");
+            var shortDate=dd+"."+mm;
+            if(dayHeaderStr.indexOf(shortDate)!==-1)return true;
+            var daysMap=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
+            var todayName=daysMap[now.getDay()];
+            return dayHeaderStr.toLowerCase().indexOf(todayName)!==-1;
+        }
+
         function renderCurrentView(){
             grid.innerHTML="";var mObj=appData[modeEl.value];if(!mObj)return;
             var wIdx=parseInt(weekEl.value,10)||0;
             var weekObj=mObj.weeks[wIdx]||mObj.weeks.slice().shift()||{groups:{}};
             var scheduleData=(weekObj.groups&&weekObj.groups[selectEl.value])||[];
+            var isCurrWeek=Boolean(weekObj.is_current);
+            var todayCol=null;
             updateSaveBtn();
+
             scheduleData.forEach(function(d){
                 var col=document.createElement("div");col.className="day-column";
-                var h=document.createElement("div");h.className="day-header";h.textContent=d.day;col.appendChild(h);
+                var h=document.createElement("div");h.className="day-header";h.textContent=d.day;
+                
+                if(isCurrWeek&&checkIsToday(d.day)){
+                    col.classList.add("is-today");
+                    var tb=document.createElement("span");tb.className="today-badge";tb.textContent="Сегодня";
+                    h.appendChild(tb);
+                    todayCol=col;
+                }
+                col.appendChild(h);
+
                 var sb=document.createElement("div");sb.className="day-slots";
                 if(!d.slots.some(function(s){return s.subject;})){sb.innerHTML='<div class="day-off">🎉 Выходной</div>';}else{
                     d.slots.forEach(function(s){
@@ -165,6 +191,21 @@ header h1{font-size:1.2rem;font-weight:700}
                         }else{c.className="slot-card empty-slot";c.innerHTML='<div class="slot-header"><span class="pair-num">'+s.num+' пара</span><span class="pair-time">'+s.time+'</span></div><div class="empty-label">Свободно</div>';}
                         sb.appendChild(c);
                     });
+                }
+                col.appendChild(sb);
+                if(d.removed&&d.removed.length>0){
+                    var rs=document.createElement("div");rs.className="cancelled-section";rs.innerHTML='<div class="cancelled-title">🚫 Снято с расписания:</div>';
+                    d.removed.forEach(function(r){var it=document.createElement("div");it.className="cancelled-item";it.innerHTML='<span class="reason-tag">'+r.reason+'</span> <b>'+r.num+' пара:</b> <s>'+r.subject+'</s>';rs.appendChild(it);});
+                    col.appendChild(rs);
+                }
+                grid.appendChild(col);
+            });
+
+            if(todayCol&&window.innerWidth<768){
+                setTimeout(function(){todayCol.scrollIntoView({behavior:"smooth",block:"center"});},300);
+            }
+        }
+
                 }
                 col.appendChild(sb);
                 if(d.removed&&d.removed.length>0){
