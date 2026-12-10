@@ -277,9 +277,11 @@ header h1{font-size:1.2rem;font-weight:700}
             card.style.left=Math.max(16,Math.min(window.innerWidth-316,r.left))+"px";
         }
         function nextTourStep(){curTourIdx++;if(curTourIdx>=activeSteps.length)endTour();else showTourStep();}
-        function endTour(){
+            function endTour(){
             document.querySelectorAll(".tour-highlight").forEach(function(e){e.classList.remove("tour-highlight");});
             document.getElementById("tourOverlay").style.display="none";document.getElementById("tourCard").style.display="none";
+            skipAutoScroll=true;
+            window.scrollTo({top:0,behavior:"smooth"});
             markTourDone();
         }
         setTimeout(function(){startTour(false);},700);
