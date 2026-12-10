@@ -143,7 +143,7 @@ header h1{font-size:1.2rem;font-weight:700}
             try{localStorage.setItem(STORAGE_KEY,val);window.name=val;}catch(e){}
             updateSaveBtn();
         }
-               function checkIsToday(dayHeaderStr){
+        function checkIsToday(dayHeaderStr){
             var now=new Date();
             var dd=String(now.getDate()).padStart(2,"0");
             var mm=String(now.getMonth()+1).padStart(2,"0");
@@ -166,7 +166,6 @@ header h1{font-size:1.2rem;font-weight:700}
             scheduleData.forEach(function(d){
                 var col=document.createElement("div");col.className="day-column";
                 var h=document.createElement("div");h.className="day-header";h.textContent=d.day;
-                
                 if(isCurrWeek&&checkIsToday(d.day)){
                     col.classList.add("is-today");
                     var tb=document.createElement("span");tb.className="today-badge";tb.textContent="Сегодня";
@@ -174,7 +173,6 @@ header h1{font-size:1.2rem;font-weight:700}
                     todayCol=col;
                 }
                 col.appendChild(h);
-
                 var sb=document.createElement("div");sb.className="day-slots";
                 if(!d.slots.some(function(s){return s.subject;})){sb.innerHTML='<div class="day-off">🎉 Выходной</div>';}else{
                     d.slots.forEach(function(s){
@@ -205,17 +203,6 @@ header h1{font-size:1.2rem;font-weight:700}
                 setTimeout(function(){todayCol.scrollIntoView({behavior:"smooth",block:"center"});},300);
             }
         }
-
-                }
-                col.appendChild(sb);
-                if(d.removed&&d.removed.length>0){
-                    var rs=document.createElement("div");rs.className="cancelled-section";rs.innerHTML='<div class="cancelled-title">🚫 Снято с расписания:</div>';
-                    d.removed.forEach(function(r){var it=document.createElement("div");it.className="cancelled-item";it.innerHTML='<span class="reason-tag">'+r.reason+'</span> <b>'+r.num+' пара:</b> <s>'+r.subject+'</s>';rs.appendChild(it);});
-                    col.appendChild(rs);
-                }
-                grid.appendChild(col);
-            });
-        }
         modeEl.onchange=function(){populateMode(this.value,"");renderCurrentView();};
         selectEl.onchange=renderCurrentView;weekEl.onchange=renderCurrentView;
         
@@ -226,17 +213,35 @@ header h1{font-size:1.2rem;font-weight:700}
         }
         initApp();setTimeout(initApp,200);
 
-        var tourSteps=[
+                var tourSteps=[
             {id:"modeSelect",text:"Здесь переключается форма обучения: Очное или ИУП."},
             {id:"weekSelect",text:"Тут можно выбрать нужную неделю расписания, если загружено несколько."},
             {id:"groupSelect",text:"Выберите вашу учебную группу из списка."},
             {id:"saveGroupBtn",text:"Нажмите «Запомнить», чтобы при следующем входе сразу открывалась ваша группа!"}
         ];
         var curTourIdx=0,activeSteps=[];
+
+        function isTourDone(){
+            try{
+                if(localStorage.getItem("tour_done_v1")==="1")return true;
+                if(document.cookie.indexOf("tour_done_v1=1")!==-1)return true;
+                if(getSavedState())return true;
+            }catch(e){}
+            return false;
+        }
+
+        function markTourDone(){
+            try{
+                localStorage.setItem("tour_done_v1","1");
+                document.cookie="tour_done_v1=1; path=/; max-age=31536000; SameSite=Lax";
+            }catch(e){}
+        }
+
         function startTour(force){
-            if(!force&&localStorage.getItem("tour_done_v1"))return;
+            if(!force&&isTourDone())return;
             activeSteps=tourSteps.filter(function(s){var el=document.getElementById(s.id);return el&&el.style.display!=="none";});
             if(!activeSteps.length)return;
+            markTourDone();
             curTourIdx=0;document.getElementById("tourOverlay").style.display="block";showTourStep();
         }
         function showTourStep(){
@@ -254,7 +259,7 @@ header h1{font-size:1.2rem;font-weight:700}
         function endTour(){
             document.querySelectorAll(".tour-highlight").forEach(function(e){e.classList.remove("tour-highlight");});
             document.getElementById("tourOverlay").style.display="none";document.getElementById("tourCard").style.display="none";
-            try{localStorage.setItem("tour_done_v1","1");}catch(e){}
+            markTourDone();
         }
         setTimeout(function(){startTour(false);},700);
         if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}
