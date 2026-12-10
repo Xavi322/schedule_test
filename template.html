@@ -218,8 +218,8 @@ header h1{font-size:1.2rem;font-weight:700}
                 grid.appendChild(col);
             });
 
-            if(todayCol&&window.innerWidth<768){
-                setTimeout(function(){todayCol.scrollIntoView({behavior:"smooth",block:"center"});},300);
+            if(todayCol&&!skipAutoScroll&&window.innerWidth<768){setTimeout(function(){if(!skipAutoScroll)todayCol.scrollIntoView({behavior:"smooth",block:"center"});},300);}
+
             }
         }
         modeEl.onchange=function(){populateMode(this.value,"");renderCurrentView();};
@@ -238,8 +238,7 @@ header h1{font-size:1.2rem;font-weight:700}
             {id:"groupSelect",text:"Выберите вашу учебную группу из списка."},
             {id:"saveGroupBtn",text:"Нажмите «Запомнить», чтобы при следующем входе сразу открывалась ваша группа!"}
         ];
-        var curTourIdx=0,activeSteps=[];
-
+                var curTourIdx=0,activeSteps=[];
         function isTourDone(){
             try{
                 if(localStorage.getItem("tour_done_v1")==="1")return true;
@@ -248,20 +247,23 @@ header h1{font-size:1.2rem;font-weight:700}
             }catch(e){}
             return false;
         }
+        var skipAutoScroll=!isTourDone();
 
         function markTourDone(){
-            try{
-                localStorage.setItem("tour_done_v1","1");
-                document.cookie="tour_done_v1=1; path=/; max-age=31536000; SameSite=Lax";
-            }catch(e){}
+            try{localStorage.setItem("tour_done_v1","1");document.cookie="tour_done_v1=1; path=/; max-age=31536000; SameSite=Lax";}catch(e){}
         }
-
         function startTour(force){
             if(!force&&isTourDone())return;
             activeSteps=tourSteps.filter(function(s){var el=document.getElementById(s.id);return el&&el.style.display!=="none";});
             if(!activeSteps.length)return;
+            skipAutoScroll=true;
+            window.scrollTo({top:0,behavior:"smooth"});
             markTourDone();
-            curTourIdx=0;document.getElementById("tourOverlay").style.display="block";showTourStep();
+            curTourIdx=0;
+            setTimeout(function(){
+                document.getElementById("tourOverlay").style.display="block";
+                showTourStep();
+            },250);
         }
         function showTourStep(){
             document.querySelectorAll(".tour-highlight").forEach(function(e){e.classList.remove("tour-highlight");});
