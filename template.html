@@ -115,25 +115,42 @@ header h1{font-size:1.2rem;font-weight:700}
         </div>
     </div>
 
-    <script>
+        <script>
         var appData = __APP_DATA_JSON__;
         function showLinkModal(u){var a=document.getElementById("modalLinkAnchor");a.href=u;a.textContent=u;document.getElementById("linkModal").style.display="flex";}
         function closeModal(){document.getElementById("linkModal").style.display="none";}
         function copyModalLink(){navigator.clipboard.writeText(document.getElementById("modalLinkAnchor").textContent);alert("Ссылка скопирована!");}
-        
+
         var modeEl=document.getElementById("modeSelect");
         var weekEl=document.getElementById("weekSelect");
         var selectEl=document.getElementById("groupSelect");
         var saveBtn=document.getElementById("saveGroupBtn");
         var grid=document.getElementById("weekGrid");
         var STORAGE_KEY="pinned_group_v4";
-        var modeKeys=Object.keys(appData);
-        
+        var modeKeys=Object.keys(appData||{});
+
         modeKeys.forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=appData[k].title;modeEl.appendChild(o);});
         if(modeKeys.length<=1){modeEl.style.display="none";}
-        
-        function getSavedState(){try{return localStorage.getItem(STORAGE_KEY)||window.name||"";}catch(e){return "";}}
-        
+
+        function getSavedState(){
+            try{
+                var v=localStorage.getItem(STORAGE_KEY);if(v)return v;
+                var m=document.cookie.match(/(?:^|; )pinned_group_v4=([^;]*)/);if(m)return decodeURIComponent(m.pop());
+                if(window.name)return window.name;
+            }catch(e){}
+            return "";
+        }
+
+        function isTourDone(){
+            try{
+                if(localStorage.getItem("tour_done_v1")==="1")return true;
+                if(document.cookie.indexOf("tour_done_v1=1")!==-1)return true;
+                if(getSavedState())return true;
+            }catch(e){}
+            return false;
+        }
+        var skipAutoScroll=!isTourDone();
+
         function populateMode(modeKey,prefGrp){
             var mObj=appData[modeKey]||appData[modeKeys.slice().shift()];
             if(!mObj)return;
@@ -146,27 +163,29 @@ header h1{font-size:1.2rem;font-weight:700}
             grps.forEach(function(g){var o=document.createElement("option");o.value=g;o.textContent=g;selectEl.appendChild(o);});
             if(prefGrp&&firstW.groups&&firstW.groups[prefGrp]){selectEl.value=prefGrp;}
         }
-        
+
         function updateSaveBtn(){
             var cur=modeEl.value+"|"+selectEl.value;
             if(getSavedState()===cur){saveBtn.textContent="✅ Моя группа";saveBtn.className="save-btn is-saved";}
             else{saveBtn.textContent="📌 Запомнить";saveBtn.className="save-btn";}
         }
-        
+
         function saveMyGroup(){
             var val=modeEl.value+"|"+selectEl.value;
-            try{localStorage.setItem(STORAGE_KEY,val);window.name=val;}catch(e){}
+            try{
+                localStorage.setItem(STORAGE_KEY,val);
+                document.cookie="pinned_group_v4="+encodeURIComponent(val)+"; path=/; max-age=31536000; SameSite=Lax";
+                window.name=val;
+            }catch(e){}
             updateSaveBtn();
         }
         function checkIsToday(dayHeaderStr){
             var now=new Date();
             var dd=String(now.getDate()).padStart(2,"0");
             var mm=String(now.getMonth()+1).padStart(2,"0");
-            var shortDate=dd+"."+mm;
-            if(dayHeaderStr.indexOf(shortDate)!==-1)return true;
+            if(dayHeaderStr.indexOf(dd+"."+mm)!==-1)return true;
             var daysMap=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
-            var todayName=daysMap[now.getDay()];
-            return dayHeaderStr.toLowerCase().indexOf(todayName)!==-1;
+            return dayHeaderStr.toLowerCase().indexOf(daysMap[now.getDay()])!==-1;
         }
 
         function renderCurrentView(){
@@ -184,17 +203,14 @@ header h1{font-size:1.2rem;font-weight:700}
                 if(isCurrWeek&&checkIsToday(d.day)){
                     col.classList.add("is-today");
                     var tb=document.createElement("span");tb.className="today-badge";tb.textContent="Сегодня";
-                    h.appendChild(tb);
-                    todayCol=col;
+                    h.appendChild(tb);todayCol=col;
                 }
                 col.appendChild(h);
                 var sb=document.createElement("div");sb.className="day-slots";
                 var lastIdx=-1;
                 d.slots.forEach(function(s,idx){if(s.subject)lastIdx=idx;});
                 if(lastIdx===-1){sb.innerHTML='<div class="day-off">🎉 Выходной</div>';}else{
-                    var visibleSlots=d.slots.slice(0,lastIdx+1);
-                    visibleSlots.forEach(function(s){
-
+                    d.slots.slice(0,lastIdx+1).forEach(function(s){
                         var c=document.createElement("div");
                         if(s.subject){
                             c.className="slot-card active-slot"+(s.moved_from?" moved-slot":"")+(s.custom_time?" shifted-slot":"");
@@ -217,14 +233,12 @@ header h1{font-size:1.2rem;font-weight:700}
                 }
                 grid.appendChild(col);
             });
-
             if(todayCol&&!skipAutoScroll&&window.innerWidth<768){setTimeout(function(){if(!skipAutoScroll)todayCol.scrollIntoView({behavior:"smooth",block:"center"});},300);}
-
-            }
         }
+
         modeEl.onchange=function(){populateMode(this.value,"");renderCurrentView();};
         selectEl.onchange=renderCurrentView;weekEl.onchange=renderCurrentView;
-        
+
         function initApp(){
             var saved=getSavedState(),defM=modeKeys.slice().shift(),tM=defM,tG="";
             if(saved.indexOf("|")!==-1){var p=saved.split("|"),mC=p.slice().shift(),gC=p.pop();if(appData[mC]){tM=mC;tG=gC;}}
@@ -232,23 +246,13 @@ header h1{font-size:1.2rem;font-weight:700}
         }
         initApp();setTimeout(initApp,200);
 
-                var tourSteps=[
-            {id:"modeSelect",text:"Здесь переключается форма обучения: Очное или ИУП."},
+        var tourSteps=[
+            {id:"modeSelect",text:"Здесь переключается форма обучения: Очное или ИУП (Заочное)."},
             {id:"weekSelect",text:"Тут можно выбрать нужную неделю расписания, если загружено несколько."},
             {id:"groupSelect",text:"Выберите вашу учебную группу из списка."},
             {id:"saveGroupBtn",text:"Нажмите «Запомнить», чтобы при следующем входе сразу открывалась ваша группа!"}
         ];
-                var curTourIdx=0,activeSteps=[];
-        function isTourDone(){
-            try{
-                if(localStorage.getItem("tour_done_v1")==="1")return true;
-                if(document.cookie.indexOf("tour_done_v1=1")!==-1)return true;
-                if(getSavedState())return true;
-            }catch(e){}
-            return false;
-        }
-        var skipAutoScroll=!isTourDone();
-
+        var curTourIdx=0,activeSteps=[];
         function markTourDone(){
             try{localStorage.setItem("tour_done_v1","1");document.cookie="tour_done_v1=1; path=/; max-age=31536000; SameSite=Lax";}catch(e){}
         }
@@ -260,10 +264,7 @@ header h1{font-size:1.2rem;font-weight:700}
             window.scrollTo({top:0,behavior:"smooth"});
             markTourDone();
             curTourIdx=0;
-            setTimeout(function(){
-                document.getElementById("tourOverlay").style.display="block";
-                showTourStep();
-            },250);
+            setTimeout(function(){document.getElementById("tourOverlay").style.display="block";showTourStep();},250);
         }
         function showTourStep(){
             document.querySelectorAll(".tour-highlight").forEach(function(e){e.classList.remove("tour-highlight");});
@@ -277,15 +278,14 @@ header h1{font-size:1.2rem;font-weight:700}
             card.style.left=Math.max(16,Math.min(window.innerWidth-316,r.left))+"px";
         }
         function nextTourStep(){curTourIdx++;if(curTourIdx>=activeSteps.length)endTour();else showTourStep();}
-            function endTour(){
+        function endTour(){
             document.querySelectorAll(".tour-highlight").forEach(function(e){e.classList.remove("tour-highlight");});
             document.getElementById("tourOverlay").style.display="none";document.getElementById("tourCard").style.display="none";
             skipAutoScroll=true;
             window.scrollTo({top:0,behavior:"smooth"});
             markTourDone();
         }
-        setTimeout(function(){startTour(false);},700);
-            function applyTheme(theme){
+        function applyTheme(theme){
             var isDark=(theme==="dark");
             document.body.classList.toggle("dark",isDark);
             var btn=document.getElementById("themeBtn");
@@ -307,7 +307,7 @@ header h1{font-size:1.2rem;font-weight:700}
             if(!saved&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)saved="dark";
             applyTheme(saved||"light");
         })();
-
+        setTimeout(function(){startTour(false);},700);
         if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}
     </script>
 </body>
