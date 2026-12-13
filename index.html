@@ -40,6 +40,14 @@ header h1{font-size:1.2rem;font-weight:700}
 .week-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:start}
 .day-column{background:var(--card);border-radius:12px;border:1px solid var(--brd);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .day-header{background:#1e293b;color:#fff;padding:10px 12px;font-weight:600;font-size:.95rem;text-align:center}
+.garland{display:flex;justify-content:space-around;align-items:center;padding:3px 6px 5px;background:#0f172a;border-bottom:1px solid rgba(255,255,255,.1)}
+.g-bulb{width:8px;height:11px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;display:inline-block;position:relative;animation:gFlash 1.5s infinite alternate}
+.g-bulb::before{content:"";position:absolute;top:-3px;left:2px;width:4px;height:3px;background:#475569;border-radius:1px}
+.g-c1{background:#ef4444;color:#ef4444;animation-delay:0s}
+.g-c2{background:#facc15;color:#facc15;animation-delay:.4s}
+.g-c3{background:#38bdf8;color:#38bdf8;animation-delay:.8s}
+.g-c4{background:#22c55e;color:#22c55e;animation-delay:1.2s}
+@keyframes gFlash{0%{opacity:.35;box-shadow:none}100%{opacity:1;box-shadow:0 0 8px 2px currentColor}}
 .day-column.is-today{border:2px solid var(--grn);box-shadow:0 4px 12px rgba(16,185,129,.15)}
 .day-column.is-today .day-header{background:var(--grn)}
 .today-badge{display:inline-block;background:#fff;color:var(--grn);font-size:.7rem;font-weight:800;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:middle}
@@ -239,6 +247,18 @@ header h1{font-size:1.2rem;font-weight:700}
                     h.appendChild(tb);todayCol=col;
                 }
                 col.appendChild(h);
+                var decMatch=d.day.match(/(\d{1,2})\s*\.\s*12/);
+                var janMatch=d.day.match(/(\d{1,2})\s*\.\s*01/);
+                var lowTitle=d.day.toLowerCase();
+                var isFestive=(decMatch&&parseInt(decMatch[1],10)>=15)||(janMatch&&parseInt(janMatch[1],10)<=10)||lowTitle.indexOf("дек")!==-1||lowTitle.indexOf("янв")!==-1;
+                if(isFestive){
+                    var gBar=document.createElement("div");gBar.className="garland";
+                    var colors=["g-c1","g-c2","g-c3","g-c4","g-c1","g-c2","g-c3","g-c4"];
+                    colors.forEach(function(cls){
+                        var b=document.createElement("span");b.className="g-bulb "+cls;gBar.appendChild(b);
+                    });
+                    col.appendChild(gBar);
+                }                
                 var sb=document.createElement("div");sb.className="day-slots";
                 var lowDay=d.day.toLowerCase();
                 var isNewYear=(lowDay.indexOf("31.12")!==-1||lowDay.indexOf("01.01")!==-1||lowDay.indexOf("31 дек")!==-1||lowDay.indexOf("1 янв")!==-1);
