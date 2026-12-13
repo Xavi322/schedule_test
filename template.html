@@ -124,8 +124,7 @@ header h1{font-size:1.2rem;font-weight:700}
             <button id="tourNextBtn" class="btn btn-copy" onclick="nextTourStep()">Далее ➔</button>
         </div>
     </div>
-
-        <script>
+    <script>
         var appData = __APP_DATA_JSON__;
         function showLinkModal(u){var a=document.getElementById("modalLinkAnchor");a.href=u;a.textContent=u;document.getElementById("linkModal").style.display="flex";}
         function closeModal(){document.getElementById("linkModal").style.display="none";}
@@ -189,6 +188,30 @@ header h1{font-size:1.2rem;font-weight:700}
             }catch(e){}
             updateSaveBtn();
         }
+        function getNewYearHtml(){
+            var svg='<svg class="ny-tree-svg" viewBox="0 0 200 230" xmlns="http://w3.org">'
+                +'<rect x="86" y="180" width="28" height="32" rx="4" fill="#78350f"/>'
+                +'<polygon points="100,90 25,185 175,185" fill="#15803d"/>'
+                +'<polygon points="100,55 40,135 160,135" fill="#16a34a"/>'
+                +'<polygon points="100,25 55,90 145,90" fill="#22c55e"/>'
+                +'<polygon class="ny-star" points="100,6 105,20 120,20 108,29 112,43 100,34 88,43 92,29 80,20 95,20" fill="#facc15"/>'
+                +'<circle class="ny-bulb-1" cx="85" cy="72" r="5.5" fill="#ef4444" color="#ef4444"/>'
+                +'<circle class="ny-bulb-2" cx="116" cy="76" r="5.5" fill="#38bdf8" color="#38bdf8"/>'
+                +'<circle class="ny-bulb-3" cx="72" cy="118" r="6" fill="#facc15" color="#facc15"/>'
+                +'<circle class="ny-bulb-1" cx="103" cy="112" r="6" fill="#f472b6" color="#f472b6"/>'
+                +'<circle class="ny-bulb-2" cx="130" cy="122" r="6" fill="#ef4444" color="#ef4444"/>'
+                +'<circle class="ny-bulb-3" cx="58" cy="166" r="6.5" fill="#38bdf8" color="#38bdf8"/>'
+                +'<circle class="ny-bulb-1" cx="92" cy="158" r="6.5" fill="#facc15" color="#facc15"/>'
+                +'<circle class="ny-bulb-2" cx="122" cy="168" r="6.5" fill="#a855f7" color="#a855f7"/>'
+                +'<circle class="ny-bulb-3" cx="148" cy="162" r="6.5" fill="#ef4444" color="#ef4444"/>'
+                +'<rect x="44" y="192" width="26" height="20" rx="3" fill="#ef4444"/>'
+                +'<rect x="55" y="192" width="4" height="20" fill="#facc15"/>'
+                +'<rect x="130" y="195" width="24" height="17" rx="3" fill="#3b82f6"/>'
+                +'<rect x="140" y="195" width="4" height="17" fill="#ffffff"/>'
+                +'</svg>';
+            return '<div class="new-year-card">'+svg+'<div class="ny-title">С Новым годом!</div><div class="ny-sub">Время отдыхать, загадывать желания и есть мандарины 🍊✨</div></div>';
+        }
+
         function checkIsToday(dayHeaderStr){
             var now=new Date();
             var dd=String(now.getDate()).padStart(2,"0");
@@ -217,35 +240,16 @@ header h1{font-size:1.2rem;font-weight:700}
                 }
                 col.appendChild(h);
                 var sb=document.createElement("div");sb.className="day-slots";
-                var isNewYear=(d.day.indexOf("31.12")!==-1||d.day.indexOf("01.01")!==-1);
+                var lowDay=d.day.toLowerCase();
+                var isNewYear=(lowDay.indexOf("31.12")!==-1||lowDay.indexOf("01.01")!==-1||lowDay.indexOf("31 дек")!==-1||lowDay.indexOf("1 янв")!==-1);
                 var lastIdx=-1;
                 d.slots.forEach(function(s,idx){if(s.subject)lastIdx=idx;});
+
                 if(isNewYear){
-                    var treeSvg='<svg class="ny-tree-svg" viewBox="0 0 200 230" xmlns="http://w3.org">'
-                        +'<rect x="86" y="180" width="28" height="32" rx="4" fill="#78350f"/>'
-                        +'<polygon points="100,90 25,185 175,185" fill="#15803d"/>'
-                        +'<polygon points="100,55 40,135 160,135" fill="#16a34a"/>'
-                        +'<polygon points="100,25 55,90 145,90" fill="#22c55e"/>'
-                        +'<polygon class="ny-star" points="100,6 105,20 120,20 108,29 112,43 100,34 88,43 92,29 80,20 95,20" fill="#facc15"/>'
-                        +'<circle class="ny-bulb-1" cx="85" cy="72" r="5.5" fill="#ef4444" color="#ef4444"/>'
-                        +'<circle class="ny-bulb-2" cx="116" cy="76" r="5.5" fill="#38bdf8" color="#38bdf8"/>'
-                        +'<circle class="ny-bulb-3" cx="72" cy="118" r="6" fill="#facc15" color="#facc15"/>'
-                        +'<circle class="ny-bulb-1" cx="103" cy="112" r="6" fill="#f472b6" color="#f472b6"/>'
-                        +'<circle class="ny-bulb-2" cx="130" cy="122" r="6" fill="#ef4444" color="#ef4444"/>'
-                        +'<circle class="ny-bulb-3" cx="58" cy="166" r="6.5" fill="#38bdf8" color="#38bdf8"/>'
-                        +'<circle class="ny-bulb-1" cx="92" cy="158" r="6.5" fill="#facc15" color="#facc15"/>'
-                        +'<circle class="ny-bulb-2" cx="122" cy="168" r="6.5" fill="#a855f7" color="#a855f7"/>'
-                        +'<circle class="ny-bulb-3" cx="148" cy="162" r="6.5" fill="#ef4444" color="#ef4444"/>'
-                        +'<rect x="44" y="192" width="26" height="20" rx="3" fill="#ef4444"/>'
-                        +'<rect x="55" y="192" width="4" height="20" fill="#facc15"/>'
-                        +'<rect x="130" y="195" width="24" height="17" rx="3" fill="#3b82f6"/>'
-                        +'<rect x="140" y="195" width="4" height="17" fill="#ffffff"/>'
-                        +'</svg>';
-                    sb.innerHTML='<div class="new-year-card">'+treeSvg+'<div class="ny-title">С Новым годом!</div><div class="ny-sub">Время отдыхать, загадывать желания и есть мандарины 🍊✨</div></div>';
-                }else if(lastIdx===-1){sb.innerHTML='<div class="day-off">🎉 Выходной</div>';}else{
-
-                }else if(lastIdx===-1){sb.innerHTML='<div class="day-off">🎉 Выходной</div>';}else{
-
+                    sb.innerHTML=getNewYearHtml();
+                }else if(lastIdx===-1){
+                    sb.innerHTML='<div class="day-off">🎉 Выходной</div>';
+                }else{
                     d.slots.slice(0,lastIdx+1).forEach(function(s){
                         var c=document.createElement("div");
                         if(s.subject){
@@ -262,7 +266,7 @@ header h1{font-size:1.2rem;font-weight:700}
                     });
                 }
                 col.appendChild(sb);
-                if(d.removed&&d.removed.length>0){
+                if(!isNewYear&&d.removed&&d.removed.length>0){
                     var rs=document.createElement("div");rs.className="cancelled-section";rs.innerHTML='<div class="cancelled-title">🚫 Снято с расписания:</div>';
                     d.removed.forEach(function(r){var it=document.createElement("div");it.className="cancelled-item";it.innerHTML='<span class="reason-tag">'+r.reason+'</span> <b>'+r.num+' пара:</b> <s>'+r.subject+'</s>';rs.appendChild(it);});
                     col.appendChild(rs);
@@ -283,7 +287,7 @@ header h1{font-size:1.2rem;font-weight:700}
         initApp();setTimeout(initApp,200);
 
         var tourSteps=[
-            {id:"modeSelect",text:"Здесь переключается форма обучения: Очное или ИУП."},
+            {id:"modeSelect",text:"Здесь переключается форма обучения: Очное или ИУП (Заочное)."},
             {id:"weekSelect",text:"Тут можно выбрать нужную неделю расписания, если загружено несколько."},
             {id:"groupSelect",text:"Выберите вашу учебную группу из списка."},
             {id:"saveGroupBtn",text:"Нажмите «Запомнить», чтобы при следующем входе сразу открывалась ваша группа!"}
@@ -321,7 +325,7 @@ header h1{font-size:1.2rem;font-weight:700}
             window.scrollTo({top:0,behavior:"smooth"});
             markTourDone();
         }
-        function applyTheme(theme){
+               function applyTheme(theme){
             var isDark=(theme==="dark");
             document.body.classList.toggle("dark",isDark);
             var btn=document.getElementById("themeBtn");
