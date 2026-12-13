@@ -59,6 +59,16 @@ header h1{font-size:1.2rem;font-weight:700}
 .moved-badge{background:var(--pur);color:#fff;font-size:.7rem;font-weight:600;padding:2px 6px;border-radius:6px}
 .online-btn{background:var(--grn);color:#fff;border:none;font-size:.75rem;font-weight:600;padding:4px 8px;border-radius:6px;cursor:pointer}
 .day-off{padding:32px 12px;text-align:center;color:var(--mut);font-weight:500}
+.new-year-card{padding:28px 12px;text-align:center;background:linear-gradient(180deg,rgba(16,185,129,.12) 0%,rgba(59,130,246,.08) 100%);border-radius:8px;margin:4px}
+.ny-tree-svg{width:140px;height:165px;margin:0 auto 10px auto;display:block}
+.ny-bulb-1{animation:nyBlink 1.4s infinite alternate}
+.ny-bulb-2{animation:nyBlink 1.4s .5s infinite alternate}
+.ny-bulb-3{animation:nyBlink 1.4s 1s infinite alternate}
+.ny-star{transform-origin:100px 26px;animation:nyStarPulse 2s ease-in-out infinite}
+@keyframes nyBlink{0%{opacity:.35;filter:none}100%{opacity:1;filter:drop-shadow(0 0 6px currentColor)}}
+@keyframes nyStarPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.ny-title{font-size:1.05rem;font-weight:800;color:var(--grn);margin-bottom:4px}
+.ny-sub{font-size:.82rem;color:var(--mut);line-height:1.35}
 .cancelled-section{margin:0 8px 8px 8px;padding:8px 10px;background:var(--dng-l);border:1px solid var(--dng-b);border-radius:8px;font-size:.75rem;color:#7f1d1d}
 .cancelled-title{font-weight:700;color:var(--dng);margin-bottom:6px}
 .cancelled-item{margin-top:5px;line-height:1.35}
@@ -207,9 +217,35 @@ header h1{font-size:1.2rem;font-weight:700}
                 }
                 col.appendChild(h);
                 var sb=document.createElement("div");sb.className="day-slots";
+                var isNewYear=(d.day.indexOf("31.12")!==-1||d.day.indexOf("01.01")!==-1);
                 var lastIdx=-1;
                 d.slots.forEach(function(s,idx){if(s.subject)lastIdx=idx;});
-                if(lastIdx===-1){sb.innerHTML='<div class="day-off">🎉 Выходной</div>';}else{
+                if(isNewYear){
+                    var treeSvg='<svg class="ny-tree-svg" viewBox="0 0 200 230" xmlns="http://w3.org">'
+                        +'<rect x="86" y="180" width="28" height="32" rx="4" fill="#78350f"/>'
+                        +'<polygon points="100,90 25,185 175,185" fill="#15803d"/>'
+                        +'<polygon points="100,55 40,135 160,135" fill="#16a34a"/>'
+                        +'<polygon points="100,25 55,90 145,90" fill="#22c55e"/>'
+                        +'<polygon class="ny-star" points="100,6 105,20 120,20 108,29 112,43 100,34 88,43 92,29 80,20 95,20" fill="#facc15"/>'
+                        +'<circle class="ny-bulb-1" cx="85" cy="72" r="5.5" fill="#ef4444" color="#ef4444"/>'
+                        +'<circle class="ny-bulb-2" cx="116" cy="76" r="5.5" fill="#38bdf8" color="#38bdf8"/>'
+                        +'<circle class="ny-bulb-3" cx="72" cy="118" r="6" fill="#facc15" color="#facc15"/>'
+                        +'<circle class="ny-bulb-1" cx="103" cy="112" r="6" fill="#f472b6" color="#f472b6"/>'
+                        +'<circle class="ny-bulb-2" cx="130" cy="122" r="6" fill="#ef4444" color="#ef4444"/>'
+                        +'<circle class="ny-bulb-3" cx="58" cy="166" r="6.5" fill="#38bdf8" color="#38bdf8"/>'
+                        +'<circle class="ny-bulb-1" cx="92" cy="158" r="6.5" fill="#facc15" color="#facc15"/>'
+                        +'<circle class="ny-bulb-2" cx="122" cy="168" r="6.5" fill="#a855f7" color="#a855f7"/>'
+                        +'<circle class="ny-bulb-3" cx="148" cy="162" r="6.5" fill="#ef4444" color="#ef4444"/>'
+                        +'<rect x="44" y="192" width="26" height="20" rx="3" fill="#ef4444"/>'
+                        +'<rect x="55" y="192" width="4" height="20" fill="#facc15"/>'
+                        +'<rect x="130" y="195" width="24" height="17" rx="3" fill="#3b82f6"/>'
+                        +'<rect x="140" y="195" width="4" height="17" fill="#ffffff"/>'
+                        +'</svg>';
+                    sb.innerHTML='<div class="new-year-card">'+treeSvg+'<div class="ny-title">С Новым годом!</div><div class="ny-sub">Время отдыхать, загадывать желания и есть мандарины 🍊✨</div></div>';
+                }else if(lastIdx===-1){sb.innerHTML='<div class="day-off">🎉 Выходной</div>';}else{
+
+                }else if(lastIdx===-1){sb.innerHTML='<div class="day-off">🎉 Выходной</div>';}else{
+
                     d.slots.slice(0,lastIdx+1).forEach(function(s){
                         var c=document.createElement("div");
                         if(s.subject){
