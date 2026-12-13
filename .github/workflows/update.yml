@@ -2,8 +2,8 @@ name: Update Schedule
 
 on:
   schedule:
-    - cron: '*/30 4-19 * * *'  # Каждые 30 минут с 07:00 до 22:59 по Москве
-  workflow_dispatch:           # Ручной запуск кнопкой
+    - cron: '23 * * * *'  # Запуск каждый час на 23-й минуте (24 попытки в сутки)
+  workflow_dispatch:
 
 permissions:
   contents: write
