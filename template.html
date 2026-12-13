@@ -248,8 +248,10 @@ header h1{font-size:1.2rem;font-weight:700}
                 }
                 col.appendChild(h);
                 var decMatch=d.day.match(/(\d{1,2})\s*\.\s*12/);
-                var isLateDec=(decMatch&&parseInt(decMatch[1],10)>=15)||d.day.toLowerCase().indexOf("дек")!==-1;
-                if(isLateDec){
+                var janMatch=d.day.match(/(\d{1,2})\s*\.\s*01/);
+                var lowTitle=d.day.toLowerCase();
+                var isFestive=(decMatch&&parseInt(decMatch[1],10)>=15)||(janMatch&&parseInt(janMatch[1],10)<=10)||lowTitle.indexOf("дек")!==-1||lowTitle.indexOf("янв")!==-1;
+                if(isFestive){
                     var gBar=document.createElement("div");gBar.className="garland";
                     var colors=["g-c1","g-c2","g-c3","g-c4","g-c1","g-c2","g-c3","g-c4"];
                     colors.forEach(function(cls){
